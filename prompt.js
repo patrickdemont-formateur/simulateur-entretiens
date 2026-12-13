@@ -17,7 +17,7 @@ Si un champ est resté entre crochets, pose-moi tes questions avant de rédiger.
 3. info_manager : 3 à 4 faits datés ou chiffrés que seul le manager voit, et ses contraintes. Il s'adresse au manager (« vous »).
 4. info_collaborateur : 2 à 4 éléments (attentes, inquiétudes, phrase de départ) que seul le collaborateur voit. Il s'adresse au collaborateur (« vous »).
 5. evolutions : 4 règles, au format « Si le manager ... -> vous ... ». Deux qui ouvrent le dialogue, deux qui le ferment. Chaque condition doit être un comportement observable.
-6. rebondissement : une phrase que le collaborateur ajoutera en cours d'entretien, ou champ vide.
+6. rebondissement : obligatoire. Une phrase que le collaborateur ajoutera en cours d'entretien, commençant par « Vous ajoutez » ou « Vous demandez ».
 7. questions_debrief : 4 questions ouvertes, dont une adressée au collaborateur.
 8. points_observation : 2 à 3 comportements que l'observateur peut voir ou entendre.
 9. Un EPP porte sur le parcours et n'évalue pas le travail. Aucune information ni question sur la santé, la situation familiale ou un autre critère discriminatoire.
