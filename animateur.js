@@ -69,6 +69,12 @@ function vueSessions() {
 }
 
 /* ---------- Animation ---------- */
+function bandeau(lance, chronoActif) {
+  const etapes = ['Fixer les rôles', 'Afficher les QR codes', 'Choisir la situation', 'Envoyer sur les téléphones', 'Lancer le chrono', 'Débriefer'];
+  const ici = !lance ? [0, 1, 2, 3] : !chronoActif ? [4] : chronoActif === 'debrief' ? [5] : [4];
+  return `<ol class="etapes" aria-label="Déroulement d'une situation">${etapes.map((e, i) => `<li class="${ici.includes(i) ? 'ici' : ''}">${e}</li>`).join('')}</ol>
+    <p class="note rappel">Changement de rôle : retirez la situation, réaffichez les QR codes, puis envoyez la suivante.</p>`;
+}
 function blocs(c) {
   return `<div class="carte"><h3>Contexte commun</h3>${puces(c.socle)}</div>
     <div class="grille2">
@@ -86,6 +92,7 @@ function vueAnimer() {
   const dur = c ? { prep: +c.duree_prep || 5, entretien: +c.duree_entretien || 15, debrief: +c.duree_debrief || 10 } : {};
   zone.innerHTML = alerte() + `<div class="carte"><div class="rang"><button class="clair" id="retour">← Sessions</button><strong>${esc(s.nom)}</strong>
       <span class="pousse rang"><button id="qr">QR codes en plein écran</button><button class="clair" id="imprimer">Imprimer les fiches</button></span></div></div>
+    ${bandeau(s.cas_actif, s.phase)}
     <div class="carte"><h2>Situations</h2><div class="rang">${liste.map(k => `<button data-voir="${esc(k)}" class="${c && c.code === k ? '' : 'clair'}">${esc(k)}${s.cas_actif === k ? ' ● en cours' : ''}</button>`).join('')}</div></div>` +
     (c ? `<div class="carte"><h2>${esc(c.type)} · ${esc(c.titre)}</h2><div class="rang">
         ${lance ? '<button class="clair" id="attente">Retirer des téléphones</button>' : '<button class="actif" id="lancer">Envoyer sur les téléphones</button>'}
@@ -94,7 +101,13 @@ function vueAnimer() {
       </div></div>${blocs(c)}` : '<div class="carte">Aucune situation dans cette session.</div>');
   const id = s.id;
   $('#retour').onclick = () => { vue = 'sessions'; rendre(); };
-  $('#qr').onclick = () => projeter(s);
+  $('#qr').onclick = async () => {
+    // un participant qui change de rôle ne doit pas lire la fiche de la situation encore en cours
+    if (s.cas_actif && confirm('Une situation est encore sur les téléphones.\n\nOK : la retirer, puis afficher les QR codes (changement de rôle).\nAnnuler : la laisser (un participant arrive en retard).')) {
+      if (!await appel('piloter', { id, casActif: '' })) return;
+    }
+    projeter(session());
+  };
   $('#imprimer').onclick = () => imprimer(liste);
   zone.querySelectorAll('[data-voir]').forEach(b => b.onclick = () => { apercu = b.dataset.voir; rendre(); });
   zone.querySelectorAll('[data-phase]').forEach(b => b.onclick = () => appel('piloter', { id, phase: b.dataset.phase, minutes: dur[b.dataset.phase] }));
@@ -107,10 +120,10 @@ function vueAnimer() {
 function lien(jeton) { return new URL('fiche.html?t=' + jeton, location.href).href; }
 function projeter(s) {
   const d = document.createElement('div'); d.className = 'projection';
-  d.innerHTML = '<h2>Scannez le QR code de votre rôle</h2><div class="qrs">' +
+  d.innerHTML = '<h2>Choisissez votre rôle et scannez son QR code</h2><div class="qrs">' +
     [['Manager','manager'],['Collaborateur','collaborateur'],['Observateur','observateur']].map(([n, r]) => {
       const q = qrcode(0, 'M'); q.addData(lien(s['jeton_' + r])); q.make();
-      return `<div class="qr"><h3 style="color:var(--${r})">${n}</h3><img alt="QR code ${n}" src="${q.createDataURL(8, 16)}"><p><button class="clair" data-l="${esc(lien(s['jeton_' + r]))}">Copier le lien</button></p></div>`;
+      return `<div class="qr" style="--role:var(--${r})"><h3>${n}</h3><img alt="QR code ${n}" src="${q.createDataURL(8, 16)}"><button class="clair" data-l="${esc(lien(s['jeton_' + r]))}">Copier le lien</button></div>`;
     }).join('') + '</div><button id="fermer">Fermer</button>';
   document.body.appendChild(d);
   d.querySelectorAll('[data-l]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.dataset.l).then(() => b.textContent = 'Lien copié', () => prompt('Lien :', b.dataset.l)));
@@ -128,6 +141,11 @@ function imprimer(liste) {
 }
 
 /* ---------- Base de situations ---------- */
+function prochainCode() {
+  const pris = new Set(base.cas.map(c => c.code));
+  for (let i = 0; i < 26; i++) { const k = 'CAS-' + String.fromCharCode(65 + i); if (!pris.has(k)) return k; }
+  return 'CAS-' + (base.cas.length + 1);
+}
 function vueCas() {
   const a = aImporter;
   zone.innerHTML = alerte() + `<div class="carte"><h2>Importer des situations</h2>
@@ -137,6 +155,10 @@ function vueCas() {
     ${a ? (a.erreurs.length ? `<div class="erreur">${a.erreurs.map(esc).join('<br>')}</div>` : '') +
       (a.cas.length ? `<table><tr><th>Code</th><th>Titre</th><th>Action</th></tr>${a.cas.map(c => `<tr><td>${esc(c.code)}</td><td>${esc(c.titre)}</td><td>${cas(c.code) ? 'mise à jour' : 'ajout'}</td></tr>`).join('')}</table>
       <p><button class="actif" id="importer">Importer ${a.cas.length} situation(s)</button> <button class="clair" id="annuler">Annuler</button></p>` : '') : ''}</div>
+    <div class="carte"><h2>Générer de nouvelles situations avec une IA</h2>
+      <p class="note">1. Copiez le prompt et complétez « Ma demande ». 2. Envoyez-le à votre assistant IA. 3. Copiez le bloc obtenu, collez-le ci-dessus, puis « Analyser le collage ». 4. Relisez avant d'animer.</p>
+      <div class="rang"><button id="copier-prompt">Copier le prompt</button><button class="clair" id="voir-prompt">Voir le prompt</button></div>
+      <textarea id="prompt" rows="18" readonly hidden></textarea></div>
     <div class="carte"><div class="rang"><h2>Situations en base (${base.cas.length})</h2><button class="clair pousse" id="exporter">Exporter en CSV</button></div>
       ${base.cas.map(c => `<details class="ligne"><summary><strong>${esc(c.code)}</strong> · ${esc(c.type)} · ${esc(c.titre)}</summary>${blocs(c)}<p><button class="danger" data-suppr="${esc(c.code)}">Supprimer cette situation</button></p></details>`).join('')}</div>`;
   const traiter = rows => { aImporter = analyser(rows); message = ''; rendre(); };
@@ -145,6 +167,11 @@ function vueCas() {
   if ($('#annuler')) $('#annuler').onclick = () => { aImporter = null; rendre(); };
   if ($('#importer')) $('#importer').onclick = () => appel('casImporter', { lignes: a.cas }).then(r => {
     if (r) { aImporter = null; rendre(); alert(`${r.ajoutes} ajout(s), ${r.misAJour} mise(s) à jour.`); } });
+  const zp = $('#prompt');
+  zp.value = PROMPT_CAS.replace('{{CODE}}', prochainCode());
+  $('#voir-prompt').onclick = () => { zp.hidden = !zp.hidden; $('#voir-prompt').textContent = zp.hidden ? 'Voir le prompt' : 'Masquer le prompt'; };
+  $('#copier-prompt').onclick = e => navigator.clipboard.writeText(zp.value).then(() => e.target.textContent = 'Prompt copié',
+    () => { zp.hidden = false; zp.select(); alert('Copie automatique impossible : utilisez Ctrl+C.'); });
   $('#exporter').onclick = () => {
     const l = document.createElement('a');
     l.href = URL.createObjectURL(new Blob([versCSV(base.cas)], { type: 'text/csv' })); l.download = 'situations.csv'; l.click();

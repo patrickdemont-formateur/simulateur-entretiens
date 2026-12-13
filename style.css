@@ -26,8 +26,17 @@ label.coche{display:flex;gap:8px;align-items:flex-start;padding:5px 0}label.coch
 .ligne{border-top:1px solid var(--trait);padding:10px 0}.ligne:first-of-type{border-top:0}
 .notes button{min-width:44px}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--trait);padding:6px 8px;text-align:left;vertical-align:top}
-.projection{position:fixed;inset:0;z-index:10;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;overflow:auto}
-.qrs{display:flex;gap:40px;flex-wrap:wrap;justify-content:center}.qr{text-align:center}
-.qr img{width:min(27vw,340px);min-width:220px;image-rendering:pixelated}.qr h3{margin:0 0 8px;font-size:1.5rem}
+.projection{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:2.5vh 20px;overflow:auto;
+  background:#dfe6ee url(fond.jpg) center 22%/cover no-repeat}
+.projection h2{margin:0;background:#10233de6;color:#fff;padding:10px 26px;border-radius:40px;font-size:clamp(1.2rem,2.4vw,2rem);text-align:center}
+.qrs{display:flex;gap:3vw;flex-wrap:wrap;justify-content:center;margin-top:auto}
+.qr{text-align:center;background:#fffffff5;border-top:8px solid var(--role);border-radius:16px;padding:10px 16px 14px;box-shadow:0 10px 30px #0005}
+.qr h3{margin:0 0 4px;font-size:1.5rem;color:var(--role)}
+.qr img{display:block;width:clamp(200px,min(21vw,36vh),400px);margin:0 auto 6px;image-rendering:pixelated}
+.etapes{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;counter-reset:e}
+.etapes li{counter-increment:e;flex:1 1 140px;background:#fff;border:1px solid var(--trait);border-radius:8px;padding:6px 8px;font-size:.9rem;color:var(--doux);display:flex;gap:6px;align-items:center}
+.etapes li::before{content:counter(e);background:var(--trait);color:var(--texte);border-radius:50%;min-width:22px;height:22px;display:grid;place-items:center;font-weight:600}
+.etapes li.ici{border-color:#c25b12;color:var(--texte);font-weight:600}.etapes li.ici::before{background:#c25b12;color:#fff}
+.rappel{margin:6px 2px 12px}
 #impression{display:none}
 @media print{header,main,.projection,.chrono{display:none!important}#impression{display:block}body{background:#fff}.page{break-after:page}.carte{break-inside:avoid}}
