@@ -1,6 +1,6 @@
 // Lecture des fichiers d'import (.xlsx, .csv, ou collage depuis Excel)
 const COLONNES = ['code','titre','type','collaborateur','socle','info_manager','info_collaborateur','evolutions',
-  'rebondissement','questions_debrief','points_observation','duree_prep','duree_entretien','duree_debrief'];
+  'rebondissement','questions_debrief','points_observation','duree_prep','duree_entretien','duree_debrief','metier'];
 const OBLIGATOIRES = ['code','titre','socle','info_manager','info_collaborateur'];
 const normer = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 
@@ -35,7 +35,7 @@ async function lireFichier(f) {
 
 function analyser(rows) {
   if (!rows.length) return { cas: [], erreurs: ['Aucune donnée.'] };
-  const cols = rows[0].map(normer);
+  const cols = rows[0].map(normer).map(k => k === 'categorie' ? 'metier' : k);
   const manquantes = OBLIGATOIRES.filter(k => !cols.includes(k));
   if (manquantes.length) return { cas: [], erreurs: ['Colonnes manquantes : ' + manquantes.join(', ')] };
   const cas = [], erreurs = [], vus = new Set();

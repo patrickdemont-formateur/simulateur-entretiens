@@ -1,24 +1,27 @@
 const jeton = new URLSearchParams(location.search).get('t') || '';
-const ROLES = { manager: 'Manager', collaborateur: 'Collaborateur', observateur: 'Observateur' };
-let donnees = null, signature = '', casOuvert = '', rebondVu = false, masque = false;
+let donnees = null, signature = '', casOuvert = '', rebondVu = false, masque = false, roleConnu = '', permute = false;
 const notes = {};
 
 function afficher() {
   const d = donnees, z = $('#zone'), c = d.cas;
   document.documentElement.style.setProperty('--role', `var(--${d.role})`);
   $('#titre').textContent = 'Fiche ' + ROLES[d.role];
-  $('#sous').textContent = d.session;
+  $('#sous').textContent = [d.personne, d.session].filter(Boolean).join(' · ');
   $('#masque').hidden = d.etat !== 'actif' || c.code !== casOuvert;
   $('#masque').textContent = masque ? 'Afficher' : 'Masquer';
   if (d.etat === 'fermee') { z.innerHTML = '<p class="centre">La session est terminée. Merci.</p>'; return; }
-  if (d.etat === 'attente') { z.innerHTML = '<p class="centre">En attente du formateur.<br><span class="note">La fiche s\'affichera ici automatiquement.</span></p>'; return; }
+  if (d.etat === 'attente') {
+    z.innerHTML = `<div class="centre">${permute ? '<p><strong>Les rôles ont changé.</strong></p>' : ''}<p>Votre rôle</p><p class="grand-role">${ROLES[d.role]}</p>
+      <p class="note">En attente du formateur. La fiche s'affichera ici automatiquement.</p></div>`;
+    return;
+  }
   if (c.code !== casOuvert) {
     z.innerHTML = `<div class="centre"><h2>Nouvelle situation</h2><p>Placez votre écran à l'abri des regards.</p><button id="ouvrir">Afficher ma fiche</button></div>`;
-    $('#ouvrir').onclick = () => { casOuvert = c.code; masque = false; afficher(); };
+    $('#ouvrir').onclick = () => { casOuvert = c.code; masque = false; permute = false; afficher(); };
     return;
   }
   if (masque) { z.innerHTML = '<p class="centre">Fiche masquée.</p>'; return; }
-  let h = `<p><strong>${esc(c.type)}</strong> · ${d.role === 'collaborateur' ? 'Vous jouez' : 'Collaborateur :'} <strong>${esc(c.collaborateur)}</strong></p>`;
+  let h = `<p><strong>${esc(libelle(c.type))}</strong> · ${d.role === 'collaborateur' ? 'Vous jouez' : 'Collaborateur :'} <strong>${esc(c.collaborateur)}</strong></p>`;
   if (c.rebondissement) h += `<div class="carte alerte"><h2>Élément nouveau</h2>${puces(c.rebondissement)}</div>`;
   h += `<div class="carte"><h2>Contexte commun</h2>${puces(c.socle)}</div>`;
   if (d.role === 'manager') h += `<div class="carte prive"><h2>Vos informations (manager)</h2>${puces(c.info)}</div>`;
@@ -45,8 +48,10 @@ async function actualiser() {
   try {
     const d = await api('fiche', { jeton });
     decalage = d.maintenant - Date.now();
-    const s = JSON.stringify([d.etat, d.role, d.session, d.cas]);
+    const s = JSON.stringify([d.etat, d.role, d.personne, d.session, d.cas]);
     donnees = d;
+    if (roleConnu && d.role !== roleConnu) { casOuvert = ''; permute = true; if (navigator.vibrate) navigator.vibrate(200); }
+    roleConnu = d.role;
     if (d.etat !== 'actif') casOuvert = '';
     if (s !== signature) {
       signature = s;

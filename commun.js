@@ -7,8 +7,11 @@ const regles = v => '<div class="regles">' + lignes(v).map(l => {
   return p.length > 1 ? `<div class="regle"><p class="si">${esc(p[0])}</p><p class="alors">${esc(p.slice(1).join(' '))}</p></div>`
                       : `<div class="regle"><p class="alors">${esc(l)}</p></div>`;
 }).join('') + '</div>';
+const ROLES = { manager: 'Manager', collaborateur: 'Collaborateur', observateur: 'Observateur' };
+const TYPES = { EAO: "Entretien annuel d'objectifs", EPP: 'Entretien de parcours professionnel', Recadrage: 'Entretien de recadrage' };
+const libelle = t => TYPES[t] || t || 'Type non précisé';
 const PHASES = { prep: 'Préparation', entretien: 'Entretien', debrief: 'Débriefing' };
-const GRILLE = [['Cadre posé','Objet, durée, déroulé et traces écrites annoncés'],['Faits','Appréciations appuyées sur des faits datés (EAO)'],
+const GRILLE = [['Cadre posé','Objet, durée, déroulé et traces écrites annoncés'],['Faits','Appréciations appuyées sur des faits datés (EAO, recadrage)'],
   ['Écoute','Le collaborateur parle plus que le manager ; reformulations'],['Désaccord ou hésitation','Accueilli et exploré avant toute réponse'],
   ['Assertivité','Position claire, sans agressivité ni recul'],['Conclusion','Engagements des deux parties, avec date']];
 
